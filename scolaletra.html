@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>SCOLALETRA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Spectral:ital,wght@0,400;0,600;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1c2430;
+    --ink-soft: #2c3646;
+    --parchment: #ece2c8;
+    --parchment-light: #f6efdc;
+    --parchment-dark: #d9cba3;
+    --gold: #c9972e;
+    --gold-deep: #8a611c;
+    --blue-pale: #b9d3de;
+    --blue-mid: #5c8ba3;
+    --blue-deep: #2d5670;
+    --violet: #6b5b95;
+    --ember: #a4402c;
+    --line: rgba(28,36,48,0.15);
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Spectral', Georgia, serif;
+    background:
+      radial-gradient(ellipse at top, #2a3444 0%, var(--ink) 55%, #10151d 100%);
+    margin: 0;
+    padding: 32px 16px 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    color: var(--parchment-light);
+    min-height: 100vh;
+  }
+  .crest {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.35em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    opacity: 0.85;
+  }
+  h1 {
+    font-family: 'Fraunces', 'Spectral', serif;
+    font-weight: 700;
+    font-size: 40px;
+    letter-spacing: 0.04em;
+    margin: 0 0 4px 0;
+    color: var(--parchment-light);
+    text-shadow: 0 2px 18px rgba(201,151,46,0.25);
+  }
+  .subtitle {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--blue-pale);
+    letter-spacing: 0.12em;
+    margin-bottom: 22px;
+    opacity: 0.75;
+  }
+  .scores { display: flex; gap: 14px; margin-bottom: 16px; }
+  .badge {
+    padding: 10px 22px;
+    border-radius: 3px;
+    background: rgba(236,226,200,0.06);
+    border: 1px solid rgba(236,226,200,0.18);
+    min-width: 130px;
+    text-align: center;
+    transition: all .25s;
+  }
+  .badge .name {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--blue-pale);
+    opacity: 0.8;
+  }
+  .badge .val {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 28px;
+    color: var(--parchment-light);
+  }
+  .badge.active {
+    background: rgba(201,151,46,0.14);
+    border-color: var(--gold);
+  }
+  .badge.active .name { color: var(--gold); }
+  .badge.active .val { color: var(--gold); }
+  .message {
+    font-family: 'Spectral', serif;
+    font-style: italic;
+    background: rgba(236,226,200,0.05);
+    border: 1px solid rgba(236,226,200,0.18);
+    border-radius: 3px;
+    padding: 9px 18px;
+    margin-bottom: 18px;
+    min-width: 320px;
+    max-width: 580px;
+    text-align: center;
+    font-size: 14px;
+    color: var(--parchment-light);
+  }
+  .message.error {
+    border-color: var(--ember);
+    color: #f0b3a4;
+    background: rgba(164,64,44,0.14);
+    font-style: normal;
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(15, 32px);
+    grid-template-rows: repeat(15, 32px);
+    background: linear-gradient(160deg, #3a2c1d, #241a11);
+    padding: 8px;
+    border-radius: 4px;
+    box-shadow: 0 18px 40px rgba(0,0,0,.45), 0 0 0 1px rgba(201,151,46,0.25);
+  }
+  .cell {
+    width: 32px; height: 32px;
+    border: 1px solid rgba(28,20,12,0.35);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    position: relative;
+    background: var(--parchment);
+    user-select: none;
+    transition: filter .1s;
+  }
+  .cell:hover { filter: brightness(1.06); }
+  .cell .bonus-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px; color: rgba(255,255,255,0.92); font-weight: 700; letter-spacing: 0.02em;
+  }
+  .cell .letter { font-family: 'Fraunces', serif; font-weight: 700; font-size: 14px; color: var(--ink); }
+  .cell .value {
+    position: absolute; bottom: 1px; right: 2px; font-size: 7px; font-weight: 600;
+    font-family: 'Space Mono', monospace; color: var(--ink-soft);
+  }
+  #rack { margin-top: 20px; display: flex; gap: 8px; }
+  .tile {
+    width: 44px; height: 44px;
+    font-family: 'Fraunces', serif;
+    font-size: 17px; font-weight: 700;
+    border-radius: 4px;
+    border: none;
+    background: linear-gradient(160deg, var(--parchment-light), var(--parchment-dark));
+    box-shadow: 0 3px 0 rgba(0,0,0,0.35), 0 4px 8px rgba(0,0,0,0.3);
+    cursor: pointer;
+    position: relative;
+    color: var(--ink);
+    transition: transform .12s;
+  }
+  .tile:hover { transform: translateY(-2px); }
+  .tile.blank { background: linear-gradient(160deg, #dfe9ec, #b9d3de); font-style: italic; color: var(--blue-deep); }
+  .tile.selected { background: linear-gradient(160deg, #f0d488, var(--gold)); box-shadow: 0 3px 0 var(--gold-deep), 0 4px 10px rgba(201,151,46,0.5); }
+  .tile .value {
+    position: absolute; bottom: 3px; right: 5px; font-size: 9px;
+    font-family: 'Space Mono', monospace; font-weight: 400;
+  }
+  #controls { margin-top: 20px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  button.action {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 11px 18px; border-radius: 2px; border: 1px solid rgba(236,226,200,0.3);
+    background: transparent; color: var(--parchment-light); cursor: pointer;
+    transition: all .15s;
+  }
+  button.action:hover:not(:disabled) { background: rgba(201,151,46,0.15); border-color: var(--gold); color: var(--gold); }
+  button.action:disabled { color: rgba(236,226,200,0.25); border-color: rgba(236,226,200,0.1); cursor: not-allowed; }
+  #bagCount {
+    margin-top: 14px; font-family: 'Space Mono', monospace; font-size: 11px;
+    color: var(--blue-pale); opacity: 0.7; letter-spacing: 0.05em;
+  }
+  #hint {
+    margin-top: 10px; font-size: 12px; color: var(--parchment-light); opacity: 0.45;
+    max-width: 520px; text-align: center; line-height: 1.5;
+  }
+  #legend {
+    margin-top: 18px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center;
+    font-family: 'Space Mono', monospace; font-size: 10px; color: var(--parchment-light); opacity: 0.75;
+  }
+  #legend span.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  #blankPicker {
+    margin-top: 18px;
+    background: rgba(236,226,200,0.06);
+    border: 1px solid rgba(236,226,200,0.2);
+    border-radius: 4px;
+    padding: 14px;
+    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    max-width: 540px;
+    justify-content: center;
+  }
+  #blankPicker.open { display: flex; }
+  #blankPicker .pickerTitle {
+    width: 100%; text-align: center; font-size: 11px; margin-bottom: 6px;
+    font-family: 'Space Mono', monospace; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--gold); opacity: 0.9;
+  }
+  #blankPicker button {
+    width: 36px; height: 36px; border-radius: 3px; border: none;
+    background: var(--parchment-light); font-weight: 700; cursor: pointer; font-size: 13px;
+    font-family: 'Fraunces', serif; color: var(--ink);
+  }
+  #blankPicker button:hover { background: var(--gold); color: white; }
+  #blankPicker button.cancel {
+    background: transparent; border: 1px solid rgba(236,226,200,0.3); color: var(--parchment-light);
+    width: auto; padding: 0 12px; font-family: 'Space Mono', monospace; font-size: 10px;
+  }
+
+  /* ---------- Écrans (splash / connexion / jeu) ---------- */
+  html, body { height: 100%; overscroll-behavior: none; }
+  .screen {
+    width: 100%; min-height: 100vh;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #gameScreen { justify-content: flex-start; padding-bottom: 40px; }
+
+  /* Splash */
+  #splashScreen .splash-title {
+    font-family: 'Fraunces', serif; font-weight: 700; font-size: 46px;
+    letter-spacing: 0.05em; color: var(--parchment-light);
+    text-shadow: 0 2px 24px rgba(201,151,46,0.35);
+    animation: splashPulse 1.8s ease-in-out infinite;
+  }
+  #splashScreen .splash-sub {
+    font-family: 'Space Mono', monospace; font-size: 11px; letter-spacing: 0.3em;
+    color: var(--gold); text-transform: uppercase; margin-top: 8px; opacity: 0.85;
+  }
+  @keyframes splashPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.72; } }
+  .loading-track {
+    width: 180px; height: 3px; margin-top: 34px; border-radius: 2px;
+    background: rgba(236,226,200,0.15); overflow: hidden;
+  }
+  .loading-bar {
+    height: 100%; width: 0%; background: var(--gold);
+    transition: width 1.4s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* Connexion */
+  #loginScreen .login-card {
+    background: rgba(236,226,200,0.05);
+    border: 1px solid rgba(236,226,200,0.18);
+    border-radius: 6px;
+    padding: 28px 24px;
+    width: min(92vw, 360px);
+    text-align: center;
+  }
+  #loginScreen h2 {
+    font-family: 'Fraunces', serif; font-size: 22px; margin: 0 0 4px 0; color: var(--parchment-light);
+  }
+  #loginScreen .login-hint {
+    font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.08em;
+    color: var(--blue-pale); opacity: 0.75; margin-bottom: 20px;
+  }
+  .field-label {
+    font-family: 'Space Mono', monospace; font-size: 10px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--gold); opacity: 0.9;
+    display: block; text-align: left; margin: 14px 0 6px;
+  }
+  .field-label:first-of-type { margin-top: 0; }
+  input.pseudo-input {
+    width: 100%; padding: 12px 14px; border-radius: 4px;
+    border: 1px solid rgba(236,226,200,0.3); background: rgba(20,26,36,0.4);
+    color: var(--parchment-light); font-family: 'Spectral', serif; font-size: 15px;
+    outline: none;
+  }
+  input.pseudo-input:focus { border-color: var(--gold); }
+  input.pseudo-input::placeholder { color: rgba(236,226,200,0.35); }
+  .profile-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; justify-content: flex-start; }
+  .profile-chip {
+    font-family: 'Space Mono', monospace; font-size: 10px; padding: 5px 10px;
+    border-radius: 20px; border: 1px solid rgba(236,226,200,0.25);
+    background: transparent; color: var(--parchment-light); cursor: pointer;
+  }
+  .profile-chip:hover { border-color: var(--gold); color: var(--gold); }
+  #loginScreen .btn-primary {
+    margin-top: 22px; width: 100%; padding: 13px; border-radius: 4px; border: none;
+    background: var(--gold); color: #1c1305; font-weight: 700; font-size: 13px;
+    letter-spacing: 0.06em; text-transform: uppercase; cursor: pointer;
+    font-family: 'Space Mono', monospace;
+  }
+  #loginScreen .btn-primary:hover { background: #ddac48; }
+  #loginScreen .btn-primary:disabled { background: rgba(236,226,200,0.15); color: rgba(236,226,200,0.35); cursor: not-allowed; }
+  #loginScreen .login-error {
+    font-family: 'Space Mono', monospace; font-size: 10.5px; color: #f0b3a4;
+    min-height: 14px; margin-top: 10px;
+  }
+
+  /* ---------- Responsive mobile ---------- */
+  @media (max-width: 620px) {
+    body { padding: 16px 8px 32px; }
+    h1 { font-size: 30px; }
+    .scores { gap: 8px; }
+    .badge { min-width: 0; flex: 1; padding: 8px 6px; }
+    .badge .val { font-size: 20px; }
+    .message { min-width: 0; width: 100%; font-size: 12.5px; padding: 8px 12px; }
+    #board {
+      grid-template-columns: repeat(15, var(--cell, 22px));
+      grid-template-rows: repeat(15, var(--cell, 22px));
+      padding: 5px;
+    }
+    .cell { width: var(--cell, 22px); height: var(--cell, 22px); }
+    .cell .letter { font-size: calc(var(--cell, 22px) * 0.42); }
+    .cell .bonus-label { font-size: calc(var(--cell, 22px) * 0.24); }
+    .cell .value { font-size: calc(var(--cell, 22px) * 0.2); }
+    #rack { gap: 5px; flex-wrap: wrap; justify-content: center; max-width: 96vw; }
+    .tile { width: calc(var(--cell, 22px) * 1.35); height: calc(var(--cell, 22px) * 1.35); font-size: calc(var(--cell, 22px) * 0.5); }
+    .tile .value { font-size: calc(var(--cell, 22px) * 0.28); }
+    #controls { gap: 6px; }
+    button.action { padding: 10px 12px; font-size: 10px; flex: 1 1 40%; }
+    #legend { gap: 8px; font-size: 9px; }
+    #hint { font-size: 10.5px; }
+  }
+</style>
+</head>
+<body>
+  <!-- Écran de démarrage -->
+  <div id="splashScreen" class="screen">
+    <div class="splash-title">SCOLALETRA</div>
+    <div class="splash-sub">la jùe de letres en elmaño</div>
+    <div class="loading-track"><div class="loading-bar" id="loadingBar"></div></div>
+  </div>
+
+  <!-- Écran de connexion -->
+  <div id="loginScreen" class="screen" style="display:none;">
+    <div class="login-card">
+      <h2>Bienvenùa</h2>
+      <div class="login-hint">Connecta-tù pùr jùar</div>
+
+      <span class="field-label">Tù pseùdo (Palaje 1)</span>
+      <input type="text" class="pseudo-input" id="pseudo1Input" placeholder="Tù nome..." maxlength="18">
+      <div class="profile-chips" id="profileChips1"></div>
+
+      <span class="field-label">Pseùdo del Palaje 2</span>
+      <input type="text" class="pseudo-input" id="pseudo2Input" placeholder="Nome del segùndo palaje..." maxlength="18">
+      <div class="profile-chips" id="profileChips2"></div>
+
+      <button class="btn-primary" id="btnConnect">Se connectar e jùar</button>
+      <div class="login-error" id="loginError"></div>
+    </div>
+  </div>
+
+  <!-- Écran de jeu -->
+  <div id="gameScreen" class="screen" style="display:none;">
+  <h1>SCOLALETRA</h1>
+  <div class="subtitle">LA JÙE DE LETRES EN ELMAÑO</div>
+  <div class="scores">
+    <div class="badge" id="badge1"><div class="name" id="badge1Name">Palaje 1</div><div class="val" id="score1">0</div></div>
+    <div class="badge" id="badge2"><div class="name" id="badge2Name">Palaje 2</div><div class="val" id="score2">0</div></div>
+  </div>
+  <div class="message" id="message">Nùvo partìdo, O tùrso del Palaje 1. La premìe mote fécando recùverto la case central ★.</div>
+  <div id="board"></div>
+  <div id="rack"></div>
+  <div id="blankPicker">
+    <div class="pickerTitle">Choisis la letra représentée par le joker</div>
+  </div>
+  <div id="controls">
+    <button class="action" id="btnValidate">Valìdar la mote</button>
+    <button class="action" id="btnPass">Passar</button>
+    <button class="action" id="btnShuffle">Melanjar</button>
+    <button class="action" id="btnNew">Nùvo partìdo</button>
+  </div>
+  <div id="bagCount"></div>
+  <div id="legend">
+    <span><span class="swatch" style="background:#c9972e"></span>MT ×3 mote</span>
+    <span><span class="swatch" style="background:#e6c37a"></span>MD ×2 mote</span>
+    <span><span class="swatch" style="background:#2d5670"></span>LT ×3 letra</span>
+    <span><span class="swatch" style="background:#5c8ba3"></span>LD ×2 letra</span>
+    <span><span class="swatch" style="background:#6b5b95"></span>LC ×4 letra</span>
+    <span><span class="swatch" style="background:#4a7a5c"></span>M2 +2 mote</span>
+  </div>
+  <div id="hint">Selectìona uña letra en tù spama e clìca uń case pùr posarla. Les letres devremetes etre aliñarsen en para uña sola lìña ù colona, sìn talpas e tùchar uń mote posarén. "Valìdar" verifìe qùe cadas motes forme ejstats en la dictìonarìo del Elmaño.</div>
+  </div>
+
+<script>
+const SIZE = 15;
+// Disposition de bonus : 4 MT, 8 MD, 8 LT, 18 LD, 4 LC (lettre x4)
+const TW = [[0,0],[0,14],[14,0],[14,14]];
+const DW = [[1,1],[1,13],[2,2],[2,12],[12,2],[12,12],[13,1],[13,13]];
+const TL = [[1,5],[1,9],[5,1],[5,13],[9,1],[9,13],[13,5],[13,9]];
+const QL = [[3,3],[3,11],[11,3],[11,11]];
+const DL = [[0,3],[0,11],[2,6],[2,8],[3,0],[3,14],[6,2],[6,12],[8,2],[8,12],[11,0],[11,14],[12,6],[12,8],[14,3],[14,11],[4,7],[10,7]];
+const M2 = [[7,4],[7,10]];
+
+function has(list, r, c) { return list.some(p => p[0] === r && p[1] === c); }
+function bonusFor(r, c) {
+  if (r === 7 && c === 7) return 'CENTER';
+  if (has(TW, r, c)) return 'TW';
+  if (has(DW, r, c)) return 'DW';
+  if (has(TL, r, c)) return 'TL';
+  if (has(QL, r, c)) return 'QL';
+  if (has(DL, r, c)) return 'DL';
+  if (has(M2, r, c)) return 'M2';
+  return 'NONE';
+}
+const bonusLabels = { TW: 'MT', DW: 'MD', TL: 'LT', QL: 'LC', DL: 'LD', M2: 'M2', CENTER: '★', NONE: '' };
+const bonusColors = { TW: '#c9972e', DW: '#e6c37a', TL: '#2d5670', QL: '#6b5b95', DL: '#5c8ba3', M2: '#4a7a5c', CENTER: '#c9972e', NONE: '#ece2c8' };
+
+// Alphabet elmaño : [glyphe, valeur, quantité]
+// Quantités rééquilibrées : A O E R S T D Ì sont les lettres les plus fréquentes,
+// les lettres rares (Á, Ń, ß, K, Q, LL, MM, NN...) n'ont qu'une seule tuile.
+const LETTERS = [
+  ['A',1,20], ['Á',2,1], ['B',3,7], ['C',2,9], ['D',2,14], ['E',1,18], ['É',3,3],
+  ['F',4,4], ['G',8,2], ['H',9,3], ['Ì',1,14], ['I',1,8], ['J',5,3], ['K',7,1],
+  ['L',1,9], ['LL',11,1], ['MM',12,1], ['NN',12,1], ['Ñ',5,2], ['O',2,16], ['Ń',6,1],
+  ['P',1,8], ['Q',4,1], ['R',1,16], ['S',1,18], ['T',1,14], ['Ù',2,8], ['V',2,4],
+  ['ß',10,1], ['Y',5,3], ['Z',7,2], ['N',1,10], ['M',1,7], ['Ò',3,2], ['Ç',11,2],
+  ['U',0,1]
+];
+const BLANK_COUNT = 1;
+const RACK_SIZE = 8;
+
+const VALUES = {};
+LETTERS.forEach(([g, v]) => { VALUES[g.toLowerCase()] = v; });
+
+const WORDS = ["pìe","pìes","prìsa","cartable","rido","ridos","cartables","prisas","tablo","tablos","plencha","plenchas","cro","cros","file","files","llama","llamas","peña","peñas","brossa","brossas","tornado","tornades","la","les","rìz","flores","flore","camìon","camìones","picarsé","picarse","bùro","bùros","tùto","tùtos","armo","armos","folt","folts","sùris","vache","leche","oranje","litch","regìon","regiones","tele","antìcostá","intelitiòn","neù","neùs","venas","pùnto","pùntos","uń","del","de","uña","el","pißa","chnùpt","pìerss","nìeve","frìandìso","nìeves","frìandisos","cavala","cavalas","pasaje","pìetòn","cabla","cùrona","serùro","tresor","lleva","manoìr","oranjado","tronser","choriz","chorizes","oranjados","llevas","cablas","cùrones","serùres","tresores","monores","tronsers","soklar","onjla","onjlas","dìento","dìentos","croce","satelìta","starsa","starsas","satelitas","licorna","dù","dùs","calmo","calma","calme","calmas","calmos","calmes","traverse","bajùa","bajùas","petale","petales","sòn","sonìdo","perdìdo","bebe","lìon","sonidos","savana","bebes","liones","macìna","macìnas","dromadarìo","treno","trenos","dromaderios","lùtos","lùto","jandey","dùlor","temblor","tremblor","trambor","colerìa","peùr","contento","contenta","contente","tre","cùrso","carre","losanja","trìanjla","fijùro","scarabe","scarabes","olivìa","sal","sel","ùìtro","ùìtros","somo","somos","crevetas","creveta","balena","ros","balenas","coco","cocos","pirata","pirates","bandana","crocodìlo","crocodilos","piesadds","piesadm","cato","cìen","catos","cìenes","lama","lamas","fùrchetas","cùtos","calafandròs","pìngùìn","pìngùìnes","colìe","colies","bracele","braceles","bùcle","bùcles","rayòn","rayones","espaça","espaças","pìeça","pieças","mercì","je","sùìs","pretar","ella","ellas","ellos","ùì","no","si","ya","yá","éya","eya","da","sì","ha","fa","e","é","es","és","a","ava","ù","ah","he","eh","i","o","res","faz","fas","mia","mì","mi","ma","mìa","papa","mama","dì","dìce","dise","disé","déa","déta","beta","pìte","pites","roda","rodas","rode","bo","le","bela","belo","bol","is","isa","do","dose","dosé","os","ose","tìsrola","te","tes","ras","raz","prìsas","tornados","picarsés","picarses","vaches","leches","oranjes","teles","antìcostás","pißas","frìandìsos","pasajes","cùronas","serùros","croces","licornas","sonìdos","perdìdos","savanas","dromadarìos","colerìas","contentos","contentas","contentes","cùrsos","carres","losanjas","trìanjlas","doma","nùvo","nùva","nùvos","nùves","nùvas","domés","ta","tù","to","tì","lis","eta","etas","tùs","mis","sù","sa","sùs","sìta","ossi","avèc","sìn","para","en","én","dàns","pùr","qùe","pùrqùe","esta","está","nosvo","vosvo","nozvo","vozvo","todo","rìen","donde","qùì","etre","somes","etes","son","avèr","as","oses","avemes","avetes","avemetes","aller","vo","vas","va","vames","vates","vametes","fer","féo","feo","fées","fée","féemes","féetes","féemetes","decir","dir","di","dis","dìs","dimes","dites","dimetes","ver","voìr","véo","vées","vée","véemes","véetes","véemetes","veo","me","lé","al","saber","sabo","sabes","sabe","sabemes","sabetes","sabemetes","vùlor","venìr","prender","dormir","dorme","dormis","dormi","dormimes","dormites","dormimetes","adonar","adorar","adono","adonas","adona","adonames","adonates","adonametes","adoro","adoras","adora","adorames","adorates","adorametes","manjar","comer","boìr","beber","parlar","parler","pensar","croìr","tìempo","jue","jues","tiempos","noche","nùìte","añe","añes","noches","soìres","soìre","nùìtes","ome","dama","enfante","amì","maño","crana","teta","ejos","cora","coras","cranas","tetas","omes","damas","enfantes","porta","portes","portas","tabla","tablas","assorta","libre","livre","livro","libro","mote","motes","livres","nome","prenome","vìlla","paì","paìs","grande","grandes","petito","petitos","petita","petitas","bùeno","bùenos","bùena","bùenas","bìen","bon","bona","mal","mala","beaù","ba","mocha","frìo","calor","caloré","calore","frijo","añevalmùerte","jeùnañe","frijos","véos","jeùnes","jeùne","richa","paùvre","forte","richas","paùvres","fortes","fablor","fabloros","fabloras","fablores","fabloré","verdado","los","las","mas","tres","mates","elmaño","mìerdas","pùtarna","sejo","foto","vìdeo","fotos","videos","sejos","encùlarda","fal","fala","dafo","dafa","imbeìcìble","imbeìcibles","besa","besas","pan","panes","pal","pa","ì","versa","fes","faì","faìs","faìse","faìses","versas","verse","verses","verte","vertes","vertéses","ris","riz","rizes","rìs","rises","stardaofz","rate","rates","tas","rie","mùter","se","come","como","mùse","mùses","mùsé","mùséds","cartel","cartels","ries","rìe","plùs","menos","poco","encùerda","deja","jamas","ìcì","este","oke","eso","maìs","meter","tenir","sortir","partir","restar","passar","lassar","trùvar","bùscar","demandar","respandarsé","ecùtar","regarßar","montrar","ùvrìr","fermar","openar","jùar","gañar","perder","arìvar","tombar","montar","dessar","desendrersé","eaù","feù","terrìa","respìradá","mar","mer","cìelo","montaña","montañas","cielos","eaùs","feùs","maras","sole","soles","lùna","lùnas","arbre","lomones","frùto","frùtos","noltinite","noltinites","coche","voìtures","rùta","rùtas","camìna","caminas","vìllas","rùa","rùes","rùas","ecole","ecoles","trabajo","zeltas","arjente","arjentes","corpa","corpas","bra","bras","jambe","jambes","pies","ventro","ventros","dos","nez","nezes","boca","bocas","toca","dientos","pelo","pelos","pare","mare","frero","freros","bro","bros","sìstra","sistras","fils","filla","fìls","fìlla","fillas","fìllas","toto","tata","zero","cùatr","cìnc","sìs","sete","ùìte","neùve","cìento","mìl","roje","bleù","bestrìan","jaùne","noìre","blanc","blanca","grìs","grìsa","rose","vìole","matìño","midì","semeña","semeñas","mes","prìmavera","ete","otoño","ìverna","venar","vena","pùra","cìedeù","deù","sec","dùca","ai","ia","ca","vaca","partitìon","fortificatìon","formatìon","vaya","plaja","plajas","vacas","ias","venarsé","veno","venames","venates","venametes","pìstir","començar","finìr","continùar","astopar","ùblìar","decidar","cassar","reparar","achetar","closar","cùrrìr","volar","saùtar","sotar","najar","sùvenìr","vendar","cùtar","gardar","maìsone","chambre","jardìn","vitras","maìsones","chambres","jardines","vìtra","escalator","lùz","cùsìna","mùr","toìto","escaladores","lùzes","cùsinas","mùros","tors","mirror","mirrores","lì","sapa","sapas","casqùeto","casqùetos","sajo","sajos","saca","sacas","horlojo","horlojos","telefòn","telefòns","ordìnador","ordinadores","papìe","papìes","estámina","estáminas","zelcedes","zelcede","peño","peñes","lù","lùs","ùrso","ùrsos","araña","arañas","tortù","tortùs","carne","vejetal","carnes","vejetals","sùjar","pimìento","pimientos","sùjares","ùìla","ùìles","ùlos","carjáéìsò","caraheìsos","fromaje","fromajes","obo","ovos","ovo","obos","sùpa","gato","catot","gatos","catott","catotts","catotes","catots","chocolate","chocolates","cafe","cafes","teì","teìs","vìño","viños","jùs","trìste","tristes","colerìo","colos","timid","vìta","vitas","lentemente","parféo","jamás","presca","solo","dùo","trìo","sé","politesìa","politesias","capìtro","capitros","capìtros","attentìon","attentiòn","lamaranta","lamaránta","cátona","catonas","parla","parles","parlo","parlames","parlates","parlametes","merero","mereros","jùe","soca","nò","revìento","adafá","redijá","policráfo","policrafos","personaje","personajes","mechante","mechantes","jentìlla","jentillas","jentìllas","siñifìca","aùdio","aùdios","presente","caìe","alle","sùr","pista","pistas","cùal","cùales","nombre","li","sàn","pronomes","pronome","verbo","verbes","diáloco","dialocos","villaje","villajes","estalador","estaládor","completa","completas","tradùcto","docùmente","docùmentes","tejta","tejtas","enerve","ponìe","ponìes","avereto","averetos","bpca","toìlete","toìletes","palabrá","palabras","palabra","palabrás","blemo","verto","movha","violeta","cùbaton","pomas","bùllos","lomònes"];
+const WORD_SET = new Set(WORDS);
+
+function buildBag() {
+  const bag = [];
+  LETTERS.forEach(([g, v, n]) => { for (let i = 0; i < n; i++) bag.push({ glyph: g, value: v, isBlank: false }); });
+  for (let i = 0; i < BLANK_COUNT; i++) bag.push({ glyph: null, value: 0, isBlank: true });
+  return bag;
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+let state;
+let playerNames = ['Palaje 1', 'Palaje 2'];
+function playerName(n) { return playerNames[n - 1] || `Palaje ${n}`; }
+
+function newGame() {
+  const bag = shuffle(buildBag());
+  const rack1 = bag.splice(0, RACK_SIZE);
+  const rack2 = bag.splice(0, RACK_SIZE);
+  const board = [];
+  for (let r = 0; r < SIZE; r++) {
+    const row = [];
+    for (let c = 0; c < SIZE; c++) row.push({ tile: null, bonus: bonusFor(r, c), locked: false });
+    board.push(row);
+  }
+  state = {
+    board, bag, rack1, rack2,
+    current: 1, score1: 0, score2: 0,
+    selected: null, placed: [],
+    blankChosenGlyph: null,
+    message: `Nùvo partìdo, O tùrso del ${playerName(1)}. La premìe mote fécando recùverto la case central ★.`,
+    isError: false
+  };
+  closeBlankPicker();
+  render();
+}
+
+function currentRack() { return state.current === 1 ? state.rack1 : state.rack2; }
+function setCurrentRack(r) { if (state.current === 1) state.rack1 = r; else state.rack2 = r; }
+
+function onTileClick(idx) {
+  const rack = currentRack();
+  const tile = rack[idx];
+  if (!tile) return;
+  if (state.selected === idx) {
+    state.selected = null;
+    closeBlankPicker();
+    render();
+    return;
+  }
+  if (tile.isBlank) {
+    openBlankPicker(idx);
+    return;
+  }
+  state.selected = idx;
+  closeBlankPicker();
+  render();
+}
+
+function openBlankPicker(idx) {
+  state.selected = idx;
+  const picker = document.getElementById('blankPicker');
+  picker.innerHTML = '<div class="pickerTitle">Choisis la letra représentée par le joker :</div>';
+  LETTERS.forEach(([g]) => {
+    const b = document.createElement('button');
+    b.textContent = g;
+    b.addEventListener('click', () => {
+      state.blankChosenGlyph = g;
+      closeBlankPicker();
+      render();
+    });
+    picker.appendChild(b);
+  });
+  const cancel = document.createElement('button');
+  cancel.textContent = 'Annuler';
+  cancel.className = 'cancel';
+  cancel.addEventListener('click', () => {
+    state.selected = null;
+    closeBlankPicker();
+    render();
+  });
+  picker.appendChild(cancel);
+  picker.classList.add('open');
+  render();
+}
+function closeBlankPicker() {
+  document.getElementById('blankPicker').classList.remove('open');
+}
+
+function onCellClick(r, c) {
+  const cell = state.board[r][c];
+  if (!cell.tile) {
+    if (state.selected === null) return;
+    const rack = currentRack();
+    const rackTile = rack[state.selected];
+    if (!rackTile) return;
+    if (rackTile.isBlank && !state.blankChosenGlyph) return; // still choosing
+    let placedTile;
+    if (rackTile.isBlank) {
+      placedTile = { glyph: state.blankChosenGlyph, value: 0, isBlank: true };
+    } else {
+      placedTile = { glyph: rackTile.glyph, value: rackTile.value, isBlank: false };
+    }
+    rack.splice(state.selected, 1);
+    cell.tile = placedTile;
+    state.placed.push([r, c]);
+    state.selected = null;
+    state.blankChosenGlyph = null;
+    state.message = '';
+    state.isError = false;
+  } else if (!cell.locked && has(state.placed, r, c)) {
+    const rack = currentRack();
+    if (cell.tile.isBlank) {
+      rack.push({ glyph: null, value: 0, isBlank: true });
+    } else {
+      rack.push({ glyph: cell.tile.glyph, value: cell.tile.value, isBlank: false });
+    }
+    cell.tile = null;
+    state.placed = state.placed.filter(p => !(p[0] === r && p[1] === c));
+  }
+  render();
+}
+
+function refill(rack, bag) {
+  const needed = Math.max(0, RACK_SIZE - rack.length);
+  const drawn = bag.splice(0, needed);
+  return rack.concat(drawn);
+}
+
+// --- Validation & scoring ---
+
+function cellFilled(r, c) {
+  return r >= 0 && r < SIZE && c >= 0 && c < SIZE && state.board[r][c].tile;
+}
+
+function extendLine(r, c, dr, dc) {
+  // returns list of [r,c] extending from (r,c) in direction (dr,dc) while filled, not including (r,c)
+  const out = [];
+  let nr = r + dr, nc = c + dc;
+  while (cellFilled(nr, nc)) { out.push([nr, nc]); nr += dr; nc += dc; }
+  return out;
+}
+
+function wordFromLine(cells) {
+  return cells.map(([r, c]) => {
+    const t = state.board[r][c].tile;
+    return t.glyph.toLowerCase();
+  }).join('');
+}
+
+function attemptValidate() {
+  const placed = state.placed;
+  if (placed.length === 0) {
+    showError('Placez au moins une letra avant de valider.');
+    return;
+  }
+
+  const rows = placed.map(p => p[0]);
+  const cols = placed.map(p => p[1]);
+  const sameRow = rows.every(r => r === rows[0]);
+  const sameCol = cols.every(c => c === cols[0]);
+
+  if (!sameRow && !sameCol) {
+    showError('Les letres posées doivent être alignées sur une seule ligne ou colonne.');
+    return;
+  }
+
+  let horizontal;
+  if (placed.length === 1) {
+    const [r, c] = placed[0];
+    const hasHoriz = cellFilled(r, c - 1) || cellFilled(r, c + 1);
+    const hasVert = cellFilled(r - 1, c) || cellFilled(r + 1, c);
+    horizontal = hasHoriz || !hasVert; // default horizontal if isolated
+  } else {
+    horizontal = sameRow;
+  }
+
+  // check no gaps along the placement line itself
+  if (placed.length > 1) {
+    const line = horizontal ? cols.slice().sort((a,b)=>a-b) : rows.slice().sort((a,b)=>a-b);
+    const fixedIdx = horizontal ? rows[0] : cols[0];
+    for (let i = line[0]; i <= line[line.length - 1]; i++) {
+      const filled = horizontal ? cellFilled(fixedIdx, i) : cellFilled(i, fixedIdx);
+      if (!filled) {
+        showError('Il y a un trou entre les letres posées.');
+        return;
+      }
+    }
+  }
+
+  const wasEmpty = !boardHasLockedTile();
+
+  // Build main word
+  const anchorR = placed[0][0], anchorC = placed[0][1];
+  const dr = horizontal ? 0 : 1, dc = horizontal ? 1 : 0;
+  const before = extendLine(anchorR, anchorC, -dr, -dc).reverse();
+  const after = extendLine(anchorR, anchorC, dr, dc);
+  const mainLine = [...before, [anchorR, anchorC], ...after];
+  // ensure all placed tiles included (they should be, since contiguous)
+  const mainWord = wordFromLine(mainLine);
+
+  const wordsToCheck = [];
+  wordsToCheck.push({ word: mainWord, cells: mainLine });
+
+  // Cross words for each newly placed tile
+  const crossCellsUsed = [];
+  for (const [r, c] of placed) {
+    const cdr = horizontal ? 1 : 0, cdc = horizontal ? 0 : 1;
+    const cbefore = extendLine(r, c, -cdr, -cdc).reverse();
+    const cafter = extendLine(r, c, cdr, cdc);
+    if (cbefore.length > 0 || cafter.length > 0) {
+      const line = [...cbefore, [r, c], ...cafter];
+      wordsToCheck.push({ word: wordFromLine(line), cells: line });
+    }
+  }
+
+  // connectivity check
+  if (wasEmpty) {
+    if (!has(placed, 7, 7)) {
+      showError('Le premier mote doit couvrir la case centrale ★.');
+      return;
+    }
+  } else {
+    const touchesExisting = mainLine.length > placed.length || wordsToCheck.length > 1;
+    if (!touchesExisting) {
+      showError('Le mote doit toucher un mote déjà posé sur le plateau.');
+      return;
+    }
+  }
+
+  // dictionary validation
+  const invalid = wordsToCheck.filter(w => !WORD_SET.has(w.word));
+  if (invalid.length > 0) {
+    showError('Mote(s) invalide(s) dans le dictionnaire elmaño : ' + invalid.map(w => w.word).join(', '));
+    return;
+  }
+
+  // scoring
+  let turnScore = 0;
+  wordsToCheck.forEach(w => {
+    let letterSum = 0, wordMult = 1, wordAdd = 0;
+    w.cells.forEach(([r, c]) => {
+      const cell = state.board[r][c];
+      const tile = cell.tile;
+      const isNew = has(placed, r, c);
+      const lv = tile.value;
+      if (isNew) {
+        switch (cell.bonus) {
+          case 'DL': letterSum += lv * 2; break;
+          case 'QL': letterSum += lv * 4; break;
+          case 'TL': letterSum += lv * 3; break;
+          case 'DW': letterSum += lv; wordMult *= 2; break;
+          case 'TW': letterSum += lv; wordMult *= 3; break;
+          case 'M2': letterSum += lv; wordAdd += 2; break;
+          case 'CENTER': letterSum += lv; wordMult *= 2; break;
+          default: letterSum += lv;
+        }
+      } else {
+        letterSum += lv;
+      }
+    });
+    turnScore += letterSum * wordMult + wordAdd;
+  });
+
+  const bingo = placed.length >= RACK_SIZE ? 50 : 0;
+  turnScore += bingo;
+
+  placed.forEach(([r, c]) => { state.board[r][c].locked = true; });
+
+  if (state.current === 1) state.score1 += turnScore; else state.score2 += turnScore;
+
+  const rack = refill(currentRack(), state.bag);
+  setCurrentRack(rack);
+
+  const next = state.current === 1 ? 2 : 1;
+  const wordList = wordsToCheck.map(w => w.word).join(', ');
+  state.message = `${playerName(state.current)} forme "${wordList}" et marque ${turnScore} points` + (bingo ? ' (SCOLALETRA ! +50)' : '') + `. Au tour du ${playerName(next)}.`;
+  state.isError = false;
+  state.current = next;
+  state.placed = [];
+  state.selected = null;
+  render();
+}
+
+function boardHasLockedTile() {
+  return state.board.some(row => row.some(cell => cell.locked));
+}
+
+function showError(msg) {
+  state.message = msg;
+  state.isError = true;
+  render();
+}
+
+function pass() {
+  const rack = currentRack();
+  for (const [r, c] of state.placed) {
+    const cell = state.board[r][c];
+    if (cell.tile.isBlank) rack.push({ glyph: null, value: 0, isBlank: true });
+    else rack.push({ glyph: cell.tile.glyph, value: cell.tile.value, isBlank: false });
+    cell.tile = null;
+  }
+  setCurrentRack(rack);
+  const prev = state.current;
+  state.current = state.current === 1 ? 2 : 1;
+  state.placed = [];
+  state.selected = null;
+  state.isError = false;
+  state.message = `${playerName(prev)} passe son tour. Au tour du ${playerName(state.current)}.`;
+  render();
+}
+
+function shuffleRack() {
+  setCurrentRack(shuffle(currentRack()));
+  render();
+}
+
+function render() {
+  document.getElementById('badge1Name').textContent = playerName(1);
+  document.getElementById('badge2Name').textContent = playerName(2);
+  document.getElementById('score1').textContent = state.score1;
+  document.getElementById('score2').textContent = state.score2;
+  document.getElementById('badge1').classList.toggle('active', state.current === 1);
+  document.getElementById('badge2').classList.toggle('active', state.current === 2);
+  const msgEl = document.getElementById('message');
+  msgEl.textContent = state.message;
+  msgEl.classList.toggle('error', state.isError);
+  document.getElementById('bagCount').textContent = `Letres restantes dàns la saca : ${state.bag.length}`;
+
+  const boardEl = document.getElementById('board');
+  boardEl.innerHTML = '';
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const cell = state.board[r][c];
+      const div = document.createElement('div');
+      div.className = 'cell';
+      const isTemp = has(state.placed, r, c);
+      if (isTemp) div.style.background = '#f0d488';
+      else if (cell.tile) div.style.background = '#f6efdc';
+      else div.style.background = bonusColors[cell.bonus];
+
+      if (cell.tile) {
+        const l = document.createElement('span');
+        l.className = 'letter';
+        l.textContent = cell.tile.glyph;
+        div.appendChild(l);
+        const v = document.createElement('span');
+        v.className = 'value';
+        v.textContent = cell.tile.value;
+        div.appendChild(v);
+      } else {
+        const b = document.createElement('span');
+        b.className = 'bonus-label';
+        b.textContent = bonusLabels[cell.bonus];
+        div.appendChild(b);
+      }
+      div.addEventListener('click', () => onCellClick(r, c));
+      boardEl.appendChild(div);
+    }
+  }
+
+  const rackEl = document.getElementById('rack');
+  rackEl.innerHTML = '';
+  currentRack().forEach((tile, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'tile' + (state.selected === idx ? ' selected' : '') + (tile.isBlank ? ' blank' : '');
+    btn.textContent = tile.isBlank ? '?' : tile.glyph;
+    const v = document.createElement('span');
+    v.className = 'value';
+    v.textContent = tile.isBlank ? 0 : tile.value;
+    btn.appendChild(v);
+    btn.addEventListener('click', () => onTileClick(idx));
+    rackEl.appendChild(btn);
+  });
+
+  document.getElementById('btnValidate').disabled = state.placed.length === 0;
+}
+
+document.getElementById('btnValidate').addEventListener('click', attemptValidate);
+document.getElementById('btnPass').addEventListener('click', pass);
+document.getElementById('btnShuffle').addEventListener('click', shuffleRack);
+document.getElementById('btnNew').addEventListener('click', newGame);
+
+// ---------- Écran de démarrage & connexion ----------
+const PROFILES_KEY = 'scolaletra_profiles';
+
+function loadProfiles() {
+  try {
+    const raw = localStorage.getItem(PROFILES_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    return [];
+  }
+}
+function saveProfile(name) {
+  try {
+    let profiles = loadProfiles().filter(p => p.toLowerCase() !== name.toLowerCase());
+    profiles.unshift(name);
+    profiles = profiles.slice(0, 8);
+    localStorage.setItem(PROFILES_KEY, JSON.stringify(profiles));
+  } catch (e) { /* stockage indisponible, on continue sans persister */ }
+}
+function renderProfileChips(containerId, inputEl) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  loadProfiles().forEach(name => {
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'profile-chip';
+    chip.textContent = name;
+    chip.addEventListener('click', () => { inputEl.value = name; });
+    el.appendChild(chip);
+  });
+}
+
+function updateCellSize() {
+  const maxBoard = Math.min(window.innerWidth * 0.94, 500);
+  const cell = Math.floor((maxBoard - 16) / 15);
+  document.documentElement.style.setProperty('--cell', cell + 'px');
+}
+window.addEventListener('resize', updateCellSize);
+updateCellSize();
+
+function initApp() {
+  const input1 = document.getElementById('pseudo1Input');
+  const input2 = document.getElementById('pseudo2Input');
+  renderProfileChips('profileChips1', input1);
+  renderProfileChips('profileChips2', input2);
+
+  const profiles = loadProfiles();
+  if (profiles[0]) input1.value = profiles[0];
+  if (profiles[1]) input2.value = profiles[1];
+
+  document.getElementById('btnConnect').addEventListener('click', () => {
+    const n1 = input1.value.trim();
+    const n2 = input2.value.trim();
+    const errEl = document.getElementById('loginError');
+    if (!n1 || !n2) {
+      errEl.textContent = 'Entra uń pseùdo pùr los dùs palajes.';
+      return;
+    }
+    if (n1.toLowerCase() === n2.toLowerCase()) {
+      errEl.textContent = 'Los dùs pseùdos devren etre diferentes.';
+      return;
+    }
+    errEl.textContent = '';
+    saveProfile(n1);
+    saveProfile(n2);
+    playerNames = [n1, n2];
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('gameScreen').style.display = 'flex';
+    newGame();
+  });
+
+  // Écran de démarrage : barre de chargement puis passage à la connexion
+  requestAnimationFrame(() => {
+    document.getElementById('loadingBar').style.width = '100%';
+  });
+  setTimeout(() => {
+    document.getElementById('splashScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+  }, 1600);
+}
+
+initApp();
+</script>
+</body>
+</html>
