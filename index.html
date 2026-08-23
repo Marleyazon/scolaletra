@@ -323,6 +323,7 @@
     #legend { gap: 8px; font-size: 9px; }
     #hint { font-size: 10.5px; }
   }
+  @keyframes waitingPulse { 0%,100% { opacity: 1; transform: translateX(-30%); } 50% { opacity: 0.5; transform: translateX(80%); } }
 </style>
 </head>
 <body>
@@ -339,16 +340,53 @@
       <h2>Bienvenùa</h2>
       <div class="login-hint">Connecta-tù pùr jùar</div>
 
-      <span class="field-label">Tù pseùdo (Palaje 1)</span>
+      <span class="field-label">Tù pseùdo</span>
       <input type="text" class="pseudo-input" id="pseudo1Input" placeholder="Tù nome..." maxlength="18">
       <div class="profile-chips" id="profileChips1"></div>
 
+      <button class="btn-primary" id="btnConnect">Continùar</button>
+      <div class="login-error" id="loginError"></div>
+    </div>
+  </div>
+
+  <!-- Écran de choix du mode -->
+  <div id="modeScreen" class="screen" style="display:none;">
+    <div class="login-card">
+      <h2>Cómo jùar ?</h2>
+      <div class="login-hint">Choisis ton mode de partie</div>
+      <button class="btn-primary" id="btnModeLocal" style="margin-top:18px;">Jùar en local — même appareil</button>
+      <button class="btn-primary" id="btnModeOnline" style="margin-top:10px; background:transparent; border:1px solid var(--gold); color:var(--gold);">Jùar en línea — avec un ami</button>
+    </div>
+  </div>
+
+  <!-- Écran local : pseudo du 2e joueur -->
+  <div id="localScreen" class="screen" style="display:none;">
+    <div class="login-card">
+      <h2>Segùndo palaje</h2>
+      <div class="login-hint">Passez-vous l'appareil à tour de rôle</div>
       <span class="field-label">Pseùdo del Palaje 2</span>
       <input type="text" class="pseudo-input" id="pseudo2Input" placeholder="Nome del segùndo palaje..." maxlength="18">
       <div class="profile-chips" id="profileChips2"></div>
+      <button class="btn-primary" id="btnStartLocal">Començar la partìdo</button>
+    </div>
+  </div>
 
-      <button class="btn-primary" id="btnConnect">Se connectar e jùar</button>
-      <div class="login-error" id="loginError"></div>
+  <!-- Écran en ligne : créer ou rejoindre -->
+  <div id="onlineScreen" class="screen" style="display:none;">
+    <div class="login-card" id="onlineChoiceCard">
+      <h2>Jùar en línea</h2>
+      <div class="login-hint">Crea uña partìdo o rejoins-en uña</div>
+      <button class="btn-primary" id="btnCreateRoom" style="margin-top:18px;">Crear uña partìdo</button>
+      <span class="field-label">Ù rejoindre avec un code</span>
+      <input type="text" class="pseudo-input" id="joinCodeInput" placeholder="Code de la partìdo..." maxlength="6" style="text-transform:uppercase;">
+      <button class="btn-primary" id="btnJoinRoom" style="margin-top:10px; background:transparent; border:1px solid var(--gold); color:var(--gold);">Rejoindre</button>
+      <div class="login-error" id="onlineError"></div>
+    </div>
+    <div class="login-card" id="waitingCard" style="display:none; text-align:center;">
+      <h2>En atendendo...</h2>
+      <div class="login-hint">Envoye ce code à ton ami</div>
+      <div id="roomCodeDisplay" style="font-family:'Fraunces',serif; font-size:40px; letter-spacing:0.15em; color:var(--gold); margin:16px 0;"></div>
+      <div class="loading-track" style="margin:0 auto;"><div class="loading-bar" id="waitingBar" style="width:60%; animation: waitingPulse 1.4s ease-in-out infinite;"></div></div>
     </div>
   </div>
 
@@ -356,6 +394,7 @@
   <div id="gameScreen" class="screen" style="display:none;">
   <h1>SCOLALETRA</h1>
   <div class="subtitle">LA JÙE DE LETRES EN ELMAÑO</div>
+  <div id="roomBadge" style="display:none; font-family:'Space Mono',monospace; font-size:10px; color:var(--gold); opacity:0.8; margin-bottom:8px; letter-spacing:0.08em;"></div>
   <div class="scores">
     <div class="badge" id="badge1"><div class="name" id="badge1Name">Palaje 1</div><div class="val" id="score1">0</div></div>
     <div class="badge" id="badge2"><div class="name" id="badge2Name">Palaje 2</div><div class="val" id="score2">0</div></div>
@@ -384,7 +423,21 @@
   <div id="hint">Selectìona uña letra en tù spama e clìca uń case pùr posarla. Les letres devremetes etre aliñarsen en para uña sola lìña ù colona, sìn talpas e tùchar uń mote posarén. "Valìdar" verifìe qùe cadas motes forme ejstats en la dictìonarìo del Elmaño.</div>
   </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
+// ============================================================
+// CONFIGURATION SUPABASE — remplace ces deux valeurs par les
+// tiennes (Project Settings → API dans ton tableau de bord Supabase)
+// ============================================================
+const SUPABASE_URL = 'https://qqzaoomtyxordqocyvda.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_VioEU81BUyy_HSPaCiOcJw_TehW-cMw';
+let supabaseClient = null;
+try {
+  if (SUPABASE_URL.indexOf('TON-PROJET') === -1) {
+    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+} catch (e) { console.warn('Supabase non configuré', e); }
+
 const SIZE = 15;
 // Disposition de bonus : 4 MT, 8 MD, 8 LT, 18 LD, 4 LC (lettre x4)
 const TW = [[0,0],[0,14],[14,0],[14,14]];
@@ -447,7 +500,77 @@ let state;
 let playerNames = ['Palaje 1', 'Palaje 2'];
 function playerName(n) { return playerNames[n - 1] || `Palaje ${n}`; }
 
-function newGame() {
+// ---------- Multijoueur en ligne (Supabase) ----------
+let ONLINE = false;
+let myPlayerNumber = 1;
+let roomCode = null;
+let realtimeChannel = null;
+let suppressPush = false;
+
+function myRackForDisplay() {
+  if (!ONLINE) return currentRack();
+  return myPlayerNumber === 1 ? state.rack1 : state.rack2;
+}
+
+function isMyTurn() {
+  return !ONLINE || state.current === myPlayerNumber;
+}
+
+async function pushOnlineState() {
+  if (!ONLINE || suppressPush || !supabaseClient) return;
+  await supabaseClient.from('games').update({
+    state: { phase: 'playing', player1Name: playerNames[0], player2Name: playerNames[1], game: state },
+    updated_at: new Date().toISOString()
+  }).eq('code', roomCode);
+}
+
+function generateRoomCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+  return code;
+}
+
+function subscribeToRoom() {
+  realtimeChannel = supabaseClient
+    .channel('room-' + roomCode)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'games', filter: 'code=eq.' + roomCode },
+      payload => handleRoomUpdate(payload.new))
+    .subscribe();
+}
+
+function handleRoomUpdate(row) {
+  const s = row.state;
+  if (!s) return;
+  if (s.phase === 'waiting' && s.player2Name && myPlayerNumber === 1 && document.getElementById('waitingCard').style.display !== 'none') {
+    // L'adversaire a rejoint : on génère la partie et on la diffuse
+    playerNames = [s.player1Name, s.player2Name];
+    buildInitialState();
+    pushOnlineState();
+    enterGameScreen();
+  } else if (s.phase === 'playing') {
+    playerNames = [s.player1Name, s.player2Name];
+    suppressPush = true;
+    state = s.game;
+    closeBlankPicker();
+    render();
+    suppressPush = false;
+    if (document.getElementById('gameScreen').style.display === 'none') enterGameScreen();
+  }
+}
+
+function enterGameScreen() {
+  showScreen('gameScreen');
+  const roomBadge = document.getElementById('roomBadge');
+  if (ONLINE) {
+    roomBadge.style.display = 'block';
+    roomBadge.textContent = 'Partìdo en línea · code ' + roomCode + ' · tù es ' + playerName(myPlayerNumber);
+  } else {
+    roomBadge.style.display = 'none';
+  }
+}
+
+function buildInitialState() {
   const bag = shuffle(buildBag());
   const rack1 = bag.splice(0, RACK_SIZE);
   const rack2 = bag.splice(0, RACK_SIZE);
@@ -465,14 +588,20 @@ function newGame() {
     message: `Nùvo partìdo, O tùrso del ${playerName(1)}. La premìe mote fécando recùverto la case central ★.`,
     isError: false
   };
+}
+
+function newGame() {
+  buildInitialState();
   closeBlankPicker();
   render();
+  if (ONLINE) pushOnlineState();
 }
 
 function currentRack() { return state.current === 1 ? state.rack1 : state.rack2; }
 function setCurrentRack(r) { if (state.current === 1) state.rack1 = r; else state.rack2 = r; }
 
 function onTileClick(idx) {
+  if (!isMyTurn()) return;
   const rack = currentRack();
   const tile = rack[idx];
   if (!tile) return;
@@ -522,6 +651,7 @@ function closeBlankPicker() {
 }
 
 function onCellClick(r, c) {
+  if (!isMyTurn()) return;
   const cell = state.board[r][c];
   if (!cell.tile) {
     if (state.selected === null) return;
@@ -553,6 +683,7 @@ function onCellClick(r, c) {
     state.placed = state.placed.filter(p => !(p[0] === r && p[1] === c));
   }
   render();
+  if (ONLINE) pushOnlineState();
 }
 
 function refill(rack, bag) {
@@ -583,6 +714,7 @@ function wordFromLine(cells) {
 }
 
 function attemptValidate() {
+  if (!isMyTurn()) return;
   const placed = state.placed;
   if (placed.length === 0) {
     showError('Placez au moins une letra avant de valider.');
@@ -714,6 +846,7 @@ function attemptValidate() {
   state.placed = [];
   state.selected = null;
   render();
+  if (ONLINE) pushOnlineState();
 }
 
 function boardHasLockedTile() {
@@ -727,6 +860,7 @@ function showError(msg) {
 }
 
 function pass() {
+  if (!isMyTurn()) return;
   const rack = currentRack();
   for (const [r, c] of state.placed) {
     const cell = state.board[r][c];
@@ -742,9 +876,19 @@ function pass() {
   state.isError = false;
   state.message = `${playerName(prev)} passe son tour. Au tour du ${playerName(state.current)}.`;
   render();
+  if (ONLINE) pushOnlineState();
 }
 
 function shuffleRack() {
+  if (ONLINE) {
+    // mélange uniquement mon propre chevalet, sans dépendre du tour
+    const idx = myPlayerNumber;
+    if (idx === 1) state.rack1 = shuffle(state.rack1);
+    else state.rack2 = shuffle(state.rack2);
+    render();
+    pushOnlineState();
+    return;
+  }
   setCurrentRack(shuffle(currentRack()));
   render();
 }
@@ -795,10 +939,12 @@ function render() {
 
   const rackEl = document.getElementById('rack');
   rackEl.innerHTML = '';
-  currentRack().forEach((tile, idx) => {
+  const myTurn = isMyTurn();
+  myRackForDisplay().forEach((tile, idx) => {
     const btn = document.createElement('button');
     btn.className = 'tile' + (state.selected === idx ? ' selected' : '') + (tile.isBlank ? ' blank' : '');
     btn.textContent = tile.isBlank ? '?' : tile.glyph;
+    if (!myTurn) { btn.style.opacity = '0.5'; btn.style.cursor = 'not-allowed'; }
     const v = document.createElement('span');
     v.className = 'value';
     v.textContent = tile.isBlank ? 0 : tile.value;
@@ -807,7 +953,8 @@ function render() {
     rackEl.appendChild(btn);
   });
 
-  document.getElementById('btnValidate').disabled = state.placed.length === 0;
+  document.getElementById('btnValidate').disabled = state.placed.length === 0 || !myTurn;
+  document.getElementById('btnPass').disabled = !myTurn;
 }
 
 document.getElementById('btnValidate').addEventListener('click', attemptValidate);
@@ -855,6 +1002,13 @@ function updateCellSize() {
 window.addEventListener('resize', updateCellSize);
 updateCellSize();
 
+function showScreen(id) {
+  ['splashScreen','loginScreen','modeScreen','localScreen','onlineScreen','gameScreen'].forEach(s => {
+    document.getElementById(s).style.display = 'none';
+  });
+  document.getElementById(id).style.display = (id === 'gameScreen') ? 'flex' : 'flex';
+}
+
 function initApp() {
   const input1 = document.getElementById('pseudo1Input');
   const input2 = document.getElementById('pseudo2Input');
@@ -863,27 +1017,81 @@ function initApp() {
 
   const profiles = loadProfiles();
   if (profiles[0]) input1.value = profiles[0];
-  if (profiles[1]) input2.value = profiles[1];
 
+  let myPseudo = '';
+
+  // Écran 1 : connexion (pseudo personnel)
   document.getElementById('btnConnect').addEventListener('click', () => {
     const n1 = input1.value.trim();
-    const n2 = input2.value.trim();
     const errEl = document.getElementById('loginError');
-    if (!n1 || !n2) {
-      errEl.textContent = 'Entra uń pseùdo pùr los dùs palajes.';
-      return;
-    }
-    if (n1.toLowerCase() === n2.toLowerCase()) {
-      errEl.textContent = 'Los dùs pseùdos devren etre diferentes.';
-      return;
-    }
+    if (!n1) { errEl.textContent = 'Entra tù pseùdo.'; return; }
     errEl.textContent = '';
     saveProfile(n1);
+    myPseudo = n1;
+    renderProfileChips('profileChips2', input2);
+    showScreen('modeScreen');
+  });
+
+  // Écran 2 : choix du mode
+  document.getElementById('btnModeLocal').addEventListener('click', () => {
+    showScreen('localScreen');
+  });
+  document.getElementById('btnModeOnline').addEventListener('click', () => {
+    if (!supabaseClient) {
+      alert("Le multijoueur en línea n'est pas configuré (clé Supabase manquante dans le fichier). Jùa en local en atendendo !");
+      showScreen('localScreen');
+      return;
+    }
+    showScreen('onlineScreen');
+  });
+
+  // Écran 3a : local, pseudo du 2e joueur
+  document.getElementById('btnStartLocal').addEventListener('click', () => {
+    const n2 = input2.value.trim();
+    const errEl = document.getElementById('loginError');
+    if (!n2) return;
+    if (n2.toLowerCase() === myPseudo.toLowerCase()) return;
     saveProfile(n2);
-    playerNames = [n1, n2];
-    document.getElementById('loginScreen').style.display = 'none';
-    document.getElementById('gameScreen').style.display = 'flex';
+    ONLINE = false;
+    playerNames = [myPseudo, n2];
+    showScreen('gameScreen');
     newGame();
+  });
+
+  // Écran 3b : en ligne — créer une partie
+  document.getElementById('btnCreateRoom').addEventListener('click', async () => {
+    ONLINE = true;
+    myPlayerNumber = 1;
+    roomCode = generateRoomCode();
+    document.getElementById('onlineChoiceCard').style.display = 'none';
+    document.getElementById('waitingCard').style.display = 'block';
+    document.getElementById('roomCodeDisplay').textContent = roomCode;
+    await supabaseClient.from('games').insert({
+      code: roomCode,
+      state: { phase: 'waiting', player1Name: myPseudo, player2Name: null, game: null }
+    });
+    subscribeToRoom();
+  });
+
+  // Écran 3b : en ligne — rejoindre une partie
+  document.getElementById('btnJoinRoom').addEventListener('click', async () => {
+    const code = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+    const errEl = document.getElementById('onlineError');
+    if (!code) { errEl.textContent = 'Entra un code de partìdo.'; return; }
+    const { data, error } = await supabaseClient.from('games').select('*').eq('code', code).single();
+    if (error || !data) { errEl.textContent = 'Code introùvable.'; return; }
+    if (data.state.player2Name) { errEl.textContent = 'Cette partìdo es déjà plena.'; return; }
+    errEl.textContent = '';
+    ONLINE = true;
+    myPlayerNumber = 2;
+    roomCode = code;
+    await supabaseClient.from('games').update({
+      state: { ...data.state, player2Name: myPseudo }
+    }).eq('code', roomCode);
+    document.getElementById('onlineChoiceCard').style.display = 'none';
+    document.getElementById('waitingCard').style.display = 'block';
+    document.getElementById('roomCodeDisplay').textContent = roomCode;
+    subscribeToRoom();
   });
 
   // Écran de démarrage : barre de chargement puis passage à la connexion
@@ -891,8 +1099,7 @@ function initApp() {
     document.getElementById('loadingBar').style.width = '100%';
   });
   setTimeout(() => {
-    document.getElementById('splashScreen').style.display = 'none';
-    document.getElementById('loginScreen').style.display = 'flex';
+    showScreen('loginScreen');
   }, 1600);
 }
 
